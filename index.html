@@ -3,6 +3,13 @@
 *{box-sizing:border-box}body{margin:auto;padding:18px;max-width:920px;background:#f6f4eb;color:#214b44;font:16px/1.65 system-ui}header,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin:8px 0 18px}b{font-size:19px}main{margin:auto}section,details{background:white;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 4px 14px #234e4210;overflow-wrap:anywhere}button,input,textarea,select{font:inherit;color:inherit;padding:10px 13px;border:1px solid #d7e3dc;border-radius:12px;max-width:100%;background:white}input:not([type=checkbox]),textarea{width:100%;margin:5px 0 12px}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}button,summary{cursor:pointer;font-weight:650}button:hover,button.active,.go{background:#136952;color:white}h1,h2,h3,p{margin:6px 0 12px}small{color:#53756e}#note{position:sticky;top:5px;z-index:2;background:#ffebae;border-radius:12px;text-align:center;font-weight:bold;padding:10px}#note:empty{display:none}.hero{background:#d7efdc;text-align:center}.score{font-size:44px;font-weight:800}.stars{color:#b86b0b;font-size:24px;letter-spacing:3px}progress{width:100%;accent-color:#168368}article{border-bottom:1px solid #e7eee9;padding:12px 0}.mini{font-size:14px;padding:6px 10px}canvas{display:block;max-width:100%;height:auto;margin:auto}#poster{text-align:center}code{user-select:all;overflow-wrap:anywhere}body.busy main{pointer-events:none;opacity:.55}@media print{body *{visibility:hidden}#poster,#poster *{visibility:visible}#poster{position:absolute;left:0;top:0;width:100%;box-shadow:none}#poster button{display:none}}
 #sheets{display:none}@page{size:A4 portrait;margin:10mm}@media print{body.printing{padding:0;margin:0}body.printing> :not(#sheets){display:none!important}body.printing #sheets{display:block;visibility:visible}#sheets *{visibility:visible}.paper{width:188mm;display:grid;grid-template-columns:repeat(4,47mm);break-after:page}.paper:last-child{break-after:auto}.paper>div{text-align:center;font-size:9pt;height:53mm;border:1px dashed #bbb;overflow:hidden;line-height:1.15}.paper canvas{width:36mm}}
 body{background:#f6f4ee;color:#173f39;font:15px/1.55 "Noto Sans CJK TC",system-ui;padding:14px;max-width:950px}header{max-width:100%;margin:6px auto 18px}body:has(.phone) header,body:has(.phone) #note,.phone{max-width:465px;margin-left:auto;margin-right:auto}header b{font-size:16px;letter-spacing:.03em}header b:before{content:'★';border-radius:11px;background:#144e45;color:#ffdb79;padding:4px 7px;margin-right:8px}header button.mini{background:none;border:none;padding:5px;font-size:13px}header nav{gap:1px}button{border-radius:14px;font-size:14px}button.go,.active{background:#136754;color:white;border:none}section,details{padding:18px;border:1px solid #e9e8e1;box-shadow:0 4px 11px #55442706;border-radius:22px;margin:12px 0}#note{font-size:14px;color:#175c4b;background:#dcefe1;border-radius:14px}#note:not(:empty){margin-bottom:12px}.sky{position:relative;background:#11584e;overflow:hidden;color:white;border-radius:24px;padding:20px;min-height:172px;isolation:isolate}.lamb{width:52%;position:absolute;right:0;bottom:5px;z-index:-1}.sky small{color:#c2e5d8;font-size:12px;letter-spacing:.08em}.sky strong{font:600 62px/1.24 Georgia;color:#ffe099}.sky em{font:500 15px system-ui;margin-left:6px}.sky h1{line-height:1.24;font-size:27px;letter-spacing:.04em}.sky .pill{display:table;border:1px solid #ffffff3d;background:#ffffff14;border-radius:20px;padding:4px 10px;color:#fff3c6;font-size:12px}.phone h3{font-size:17px;margin:0}.between{display:flex;justify-content:space-between;align-items:center;gap:5px}.muted,small{color:#667973;font-size:13px}.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}.coin{display:grid;place-items:center;aspect-ratio:1;width:100%;max-width:54px;border-radius:50%;background:#fff6e1;border:1px dashed #d1c7ac;color:#e2d7ba;font-size:23px;margin:auto}.coin.on{background:#ffce63;color:#a85416;border:2px solid #ffdf96;box-shadow:0 3px #e9a443,inset 0 0 0 2px #ffce63,inset 0 0 0 3px #eda541}.coin.last{background:#f57749;color:white;border-color:#ffb28c;box-shadow:0 3px #ce5936}.goal{padding:10px 12px;background:#f1f7ee;border-radius:12px;font-size:14px}.award{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid #eee}.award span{font-size:13px;color:#896123;background:#fff3d6;border-radius:20px;padding:4px 9px;white-space:nowrap}.phone .go,.phone select{width:100%;margin-top:10px;padding:13px}.phone .row button{flex:1}.phone summary{font-size:15px}.phone details{padding:15px 18px}.phone input{accent-color:#116451}.foot{font-size:13px;text-align:center;color:#61726c;margin:14px 0}.phone .hero{background:#fff}.phone h2#left{font-size:32px;font-weight:600;color:#d35c36}#app>nav{padding:8px;background:#fff;border-radius:18px}#app>nav button{border:none}article details{box-shadow:none;padding:8px 12px;margin:6px 0}article details summary{font-size:13px}.phone .sky h1{max-width:52%}button:focus-visible{outline:3px solid #eba649}
+#noticeBox{position:fixed;inset:0;margin:auto;padding:28px 24px 22px;width:min(340px,88vw);border:none;border-radius:26px;background:#fffdf6;color:#154b42;text-align:center;box-shadow:0 24px 70px #052a2540}
+#noticeBox::backdrop{background:#052e2bc2;backdrop-filter:blur(3px)}
+#noticeIcon{background:#ffdc85;color:#754411;font:bold 32px/60px system-ui;width:60px;border-radius:50%;margin:0 auto 16px}
+#noticeTitle{font-size:22px;font-weight:800;margin:0 0 10px}
+#noticeText{font-size:16px;line-height:1.7;margin:0 auto 22px;max-width:16em;overflow-wrap:anywhere;color:#425e55}
+#noticeOk{width:100%;font-size:17px;background:#116152;color:white;padding:12px;border:none}
+#note:not(:empty){position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;padding:15px 24px;z-index:1000;box-shadow:0 5px 30px #143b3533;pointer-events:none}
 </style>
 <header><b>小小安全守護員</b><nav id="nav"></nav></header><div id="note" role=status></div><main id="app"></main><div id="sheets"></div>
 <script>
@@ -11527,7 +11534,25 @@ async function mock(p,done){
  catch(e){r={error:e.message}}
  done(r)
 }
-function note(s){$('note').textContent=s}
+const popup=document.createElement('dialog')
+popup.id='noticeBox'
+popup.setAttribute('aria-labelledby','noticeTitle')
+popup.setAttribute('aria-describedby','noticeText')
+popup.innerHTML=`<div id="noticeIcon" aria-hidden="true"></div><h2 id="noticeTitle"></h2><p id="noticeText"></p><button id="noticeOk" autofocus onclick="this.closest('dialog').close()">知道了</button>`
+document.body.append(popup)
+function note(s){
+ const badge=$('note')
+ badge.textContent=''
+ if(!s){if(popup.open)popup.close();return}
+ if(s.endsWith('…')){badge.textContent=s;return}
+ const duplicate=s.includes('今天已集過'),success=s.includes('集點成功')
+ $('noticeTitle').textContent=duplicate?'今天已集過星星囉！':success?'集點成功！':'小羊提醒你'
+ $('noticeIcon').textContent=duplicate?'✓':success?'★':'!'
+ $('noticeText').textContent=duplicate?'今天的 1 點已經記下來了。即使換一張接送證，也不會重複加點。':success?'今天獲得 1 顆星星，謝謝你提醒家人帶接送證！':s
+ if(!popup.open)popup.showModal()
+ $('noticeOk').focus({preventScroll:true})
+}
+
 function login(){
  $('nav').innerHTML=''
  const demo=typeof mock==='function'
