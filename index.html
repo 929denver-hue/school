@@ -11402,7 +11402,7 @@ function run_(db,p,stamp,url){
   check_(['begin','scan','view'].includes(act),'無操作權限')
   if(act!=='view'){
    check_(p.qr===c.qr,'條碼已更新，請重新掃描')
-   if(parent.days[day])msg='今天已經集過星星囉'
+   if(parent.days[day])msg='今天已集過 1 點，換接送證也不會再加點。'
    else if(!school_(c,day))msg='今天沒有開放集點'
    else if(!open)msg='目前不在集點時間內'
    else if(act==='begin'){
@@ -11483,22 +11483,56 @@ function run_(db,p,stamp,url){
  return {dirty:[...dirty],out:{msg,day,open,rows,admin,who,home:!!parent,link:admin?url+'?q='+c.qr:'',cfg:admin?c:{start:c.start,end:c.end,on:c.on,off:c.off,from:c.from,to:c.to,gifts:c.gifts}}}
 }
 function uid_(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')}
-const boot=Date.now(),sim='2027-03-01 08:15:00',db=[fresh_(uid_(),'2027-02-01')]
-function trial(p){let tmp=JSON.parse(JSON.stringify(db));let r=run_(tmp,p,new Date(Date.parse(sim.replace(" ","T")+"Z")+Date.now()-boot).toISOString().slice(0,19).replace("T"," "),''+location.href.split(/[?#]/)[0]+'').out;db.splice(0,db.length,...tmp);return r}
-trial({key:db[0].key,act:'add',lines:Array.from({length:5},(_,i)=>'彩虹'+(1+Math.floor(i/3))+'班,小星'+(i+1)).join('\n')})
-trial({key:db[0].key,act:'teacher',lines:'彩虹1班,林老師'})
-
-db[0].qr='a'.repeat(32)
-const aliases=new Map([['T2027',db[0].staff[0].key],['A2027',db[0].key]])
-for(let i=1;i<=5;i++){aliases.set('S0'+i+'27',db[i].key);db[i].cards=[1,2].map(j=>(i*10+j).toString().padStart(32,'b'))}
-function mock(p,done){let res;try{res=trial(p)}catch(e){res={error:e.message}}done(res)}
-
+const db=[],aliases=new Map()
+const taipei=()=>new Date(Date.now()+28800000).toISOString().slice(0,19).replace('T',' ')
+function init(){
+ const stamp=taipei(),cfg=fresh_(uid_(),stamp.slice(0,10)),list=[cfg]
+ cfg.qr='a'.repeat(32)
+ cfg.from='00:00';cfg.to='23:59'
+ const boot=(act,lines)=>run_(list,{key:cfg.key,act,lines},stamp,'')
+ boot('add',Array.from({length:5},(_,i)=>'彩虹'+(1+Math.floor(i/3))+'班,小星'+(i+1)).join('\n'))
+ boot('teacher','彩虹1班,林老師')
+ const codes=[['T2027',cfg.staff[0].key],['A2027',cfg.key]]
+ for(let i=1;i<=5;i++){codes.push(['S0'+i+'27',list[i].key]);list[i].cards=[1,2].map(j=>(i*10+j).toString().padStart(32,'b'))}
+ return {list,codes}
+}
+function syncLocal(state){
+ db.splice(0,db.length,...state.list)
+ aliases.clear()
+ for(const [n,k] of state.codes)aliases.set(n,k)
+}
+function atomic(op){
+ return new Promise((resolve,reject)=>{
+ const req=indexedDB.open('school-2027-daily-demo',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('school')
+ req.onerror=req.onblocked=()=>reject(Error('無法開啟紀錄，請使用一般瀏覽模式。'))
+ req.onsuccess=()=>{
+ const conn=req.result,tx=conn.transaction('school','readwrite'),table=tx.objectStore('school'),get=table.get('demo')
+ let state,result,err
+ tx.onabort=()=>{conn.close();reject(err||Error('無法儲存，請確認瀏覽器允許網站儲存資料。'))}
+ tx.oncomplete=()=>{conn.close();syncLocal(state);resolve(result)}
+ get.onsuccess=()=>{
+ try{
+ state=get.result||init()
+ if(op)result=op(state.list)
+ if(!get.result||result?.dirty.length)table.put(state,'demo')
+ }catch(e){err=e;tx.abort()}
+ }
+ }
+ })
+}
+async function mock(p,done){
+ let r
+ try{r=(await atomic(list=>run_(list,p,taipei(),location.href.split(/[?#]/)[0]))).out}
+ catch(e){r={error:e.message}}
+ done(r)
+}
 function note(s){$('note').textContent=s}
 function login(){
  $('nav').innerHTML=''
  const demo=typeof mock==='function'
  if(demo&&!qr){
- $('app').innerHTML=`<div class=phone><div class=sky>${lamb}<small>2027　羊年集點卡</small><h1>帶好接送證<br>一起集星星</h1><div class=pill>每天一顆星</div></div><section><h3>①　掃描校園 QR Code</h3><p class=muted>對準園內條碼即可自動辨識，也可以從相簿選取。</p><button class=go onclick="startLive(true)">掃描校園碼</button><input hidden type=file id=campus accept="image/*" capture=environment onchange="readPhoto(this.files[0],true);this.value=''"><label style="display:block;cursor:pointer;padding:12px;text-decoration:underline;text-align:center">從相簿選取圖片<input hidden type=file accept="image/*" onchange="readPhoto(this.files[0],true);this.value=''"></label></section><section><h3>②　出示接送證</h3><p class=muted>輸入孩子的邀請碼，接著在 60 秒內拍攝接送證上的 QR Code。</p></section><div class=foot><button onclick="credentials(false)">查詢個人點數</button> <button onclick="credentials(true)">教職員登入</button></div><div class=foot>公開練習版 · 請勿輸入真實資料，重整後還原</div></div>`
+ $('app').innerHTML=`<div class=phone><div class=sky>${lamb}<small>2027　羊年集點卡</small><h1>帶好接送證<br>一起集星星</h1><div class=pill>每天一顆星</div></div><section><h3>①　掃描校園 QR Code</h3><p class=muted>對準園內條碼即可自動辨識，也可以從相簿選取。</p><button class=go onclick="startLive(true)">掃描校園碼</button><input hidden type=file id=campus accept="image/*" capture=environment onchange="readPhoto(this.files[0],true);this.value=''"><label style="display:block;cursor:pointer;padding:12px;text-decoration:underline;text-align:center">從相簿選取圖片<input hidden type=file accept="image/*" onchange="readPhoto(this.files[0],true);this.value=''"></label></section><section><h3>②　出示接送證</h3><p class=muted>輸入孩子的邀請碼，接著在 60 秒內拍攝接送證上的 QR Code。</p></section><div class=foot><button onclick="credentials(false)">查詢個人點數</button> <button onclick="credentials(true)">教職員登入</button></div><div class=foot>本機試用 · 只保存在此瀏覽器，請勿輸入真實資料</div></div>`
  return
  }
  credentials(false)
@@ -11507,19 +11541,19 @@ function credentials(staff){
  note('')
  $('nav').innerHTML=typeof mock==='function'?btn('回首頁','qr="";login()'.replaceAll('"',"'"),'mini'):''
  $('app').innerHTML=`<div class=phone><div class=sky>${lamb}<small>2027　羊年集點卡</small><h1>${qr?'校園碼已確認':staff?'教職員登入':'我的集點卡'}</h1><div class=pill>每天一顆星</div></div><section><h3>${qr?'準備好接送證了嗎？':staff?'教職員登入':'查詢集點紀錄'}</h3><p class=muted>${qr?'輸入孩子邀請碼，按下方按鈕後開始倒數。':staff?'輸入老師或園長登入碼。':typeof mock==='function'?'輸入孩子的邀請碼。':'輸入孩子邀請碼或教職員登入碼。'}</p><input id=pwd type=password placeholder="貼上專屬代碼"><label ${staff?'hidden':''}><input type=checkbox id=remember> 在私人裝置記住孩子邀請碼</label><button class=go onclick="enter()">${qr?'開始掃接送證':'登入'}</button></section></div>`
- if(!staff)try{$('pwd').value=localStorage.getItem('sheepDemoKey')||'';$('remember').checked=!!v('pwd')}catch{}
+ if(!staff)try{$('pwd').value=localStorage.getItem('dailyDemoKey')||'';$('remember').checked=!!v('pwd')}catch{}
  $('pwd').onkeydown=e=>{if(e.key==='Enter')enter()}
 }
 function enter(){key=v('pwd');if(typeof mock==='function')key=aliases.get(key)||key;send(qr?'begin':'view')}
-function logout(){if(typeof mock==="function")qr="";clearInterval(timer);$('sheets').innerHTML='';window.printCards=null;try{localStorage.removeItem('sheepDemoKey')}catch{}key='';data=null;group=date='';tab=0;note('');login()}
+function logout(){if(typeof mock==="function")qr="";clearInterval(timer);$('sheets').innerHTML='';window.printCards=null;try{localStorage.removeItem('dailyDemoKey')}catch{}key='';data=null;group=date='';tab=0;note('');login()}
 function send(act='view',args={}){
  if(busy)return
  busy=true;document.body.className='busy';note('處理中…')
  function done(r){
  busy=false;document.body.className=''
  if(r.error){note(r.error);return}
- if($('remember'))try{if(r.home&&$('remember').checked)localStorage.setItem('sheepDemoKey',key);else localStorage.removeItem('sheepDemoKey')}catch{}
- if(r.ticket)return camera(r.ticket);data=r;note(r.msg);draw()
+ if($('remember'))try{if(r.home&&$('remember').checked)localStorage.setItem('dailyDemoKey',key);else localStorage.removeItem('dailyDemoKey')}catch{}
+ if(r.ticket){note('');return camera(r.ticket)};data=r;note(r.msg);draw()
  }
  const p={act,key,qr,...args}
  if(typeof mock==='function')mock(p,done)
@@ -11652,8 +11686,11 @@ function report(list){
  }
 }
  
+atomic().then(()=>{
 if(new URLSearchParams(location.search).get('q')===db[0].qr)qr=db[0].qr
 login()
+}).catch(()=>note('本機儲存無法使用，請用一般瀏覽器開啟並允許網站資料。'))
+
 let activeScanner=null
 function stopLive(){
  const s=activeScanner
