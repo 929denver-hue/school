@@ -10,6 +10,11 @@ body{background:#f6f4ee;color:#173f39;font:15px/1.55 "Noto Sans CJK TC",system-u
 #noticeText{font-size:16px;line-height:1.7;margin:0 auto 22px;max-width:16em;overflow-wrap:anywhere;color:#425e55}
 #noticeOk{width:100%;font-size:17px;background:#116152;color:white;padding:12px;border:none}
 #note:not(:empty){position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;padding:15px 24px;z-index:1000;box-shadow:0 5px 30px #143b3533;pointer-events:none}
+.inviteReadout{margin:12px 0;padding:10px 12px;border-radius:12px;background:#edf5ef;color:#164b42;font-size:14px;overflow-wrap:anywhere}
+.inviteReadout code{font-weight:800;font-size:20px;letter-spacing:.05em}
+body.previewing #sheets{display:block}
+@media screen{#sheets .paper{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}#sheets .paper>div{background:#fff;text-align:center;padding:12px;border:1px dashed #a0b6ad;border-radius:14px}#sheets .paper canvas{width:min(100%,164px);image-rendering:pixelated}.labelInvite small,.labelInvite strong{display:block}.labelInvite strong{font:800 21px/1.4 monospace;color:#133e37;letter-spacing:1px}}
+@media print{#sheets .previewControls{display:none!important}#sheets .paper>div{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:1.5mm;justify-content:center;height:53mm;break-inside:avoid}#sheets .paper>div>small{font-size:8pt;color:#000;line-height:1.2}#sheets .paper canvas{width:32mm;height:32mm}.labelInvite{font-size:8pt;margin-top:0;line-height:1.1}.labelInvite small,.labelInvite strong{display:block;color:#000;line-height:1.1}.labelInvite small{font-size:7pt}.labelInvite strong{font:700 12pt/1.2 monospace;letter-spacing:0}}
 </style>
 <header><b>小小安全守護員</b><nav id="nav"></nav></header><div id="note" role=status></div><main id="app"></main><div id="sheets"></div>
 <script>
@@ -11448,7 +11453,7 @@ function credentials(staff){
  $('pwd').onkeydown=e=>{if(e.key==='Enter')enter()}
 }
 function enter(){key=v('pwd').replace(/[\s-]/g,'');send(qr?'begin':'view')}
-function logout(){qr="";clearInterval(timer);$('sheets').innerHTML='';window.printCards=null;try{localStorage.removeItem('sheepCloudKey')}catch{}key='';data=null;group=date='';tab=0;note('');login()}
+function logout(){document.body.classList.remove('previewing','printing');qr="";clearInterval(timer);$('sheets').innerHTML='';window.printCards=null;try{localStorage.removeItem('sheepCloudKey')}catch{}key='';data=null;group=date='';tab=0;note('');login()}
 function send(act='view',args={}){
  if(busy)return
  busy=true;document.body.className='busy';note('處理中…')
@@ -11462,7 +11467,7 @@ function send(act='view',args={}){
  cloud(p,done)
 }
 function btn(label,js,cl=''){return `<button class="${cl}" onclick="${js}">${esc(label)}</button>`}
-function draw(){document.body.classList.remove('printing');$('sheets').innerHTML='';
+function draw(){document.body.classList.remove('printing','previewing');$('sheets').innerHTML='';
  const {rows,home,cfg:c,admin,day,open}=data,a=$('app')
  $('nav').innerHTML=btn('更新','send()','mini')+btn('登出／換人','logout()','mini')
  if(home){
@@ -11545,23 +11550,36 @@ async function readPhoto(f,campus=false){
 }
 function manage(id,index,act){if(confirm(act+'接送證？掛失或補發後原證失效。'))send(act,{id,index})}
 function formatInvite(k){return String(k||'').match(/.{1,4}/g)?.join('-')||''}
+function drawCardQR(cv,token){
+ const q=new QR(0,1);q.addData('GUARD-'+token);q.make()
+ const n=q.getModuleCount();cv.width=cv.height=(n+8)*8
+ const g=cv.getContext('2d');g.fillStyle='white';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='black'
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+4)*8,(r+4)*8,8,8)
+}
 function labels(list){
  const a=$('app'),cards=list.flatMap(k=>k.cards.map((token,i)=>({k,i,token})).filter(x=>x.token))
- a.innerHTML+='<section><h2>接送證 · '+cards.length+' 張</h2>勾選要印的證件。每頁 20 張，含孩子邀請碼。列印時選 A4 直式、100% 比例、關閉頁首尾。'+btn('全選',"document.querySelectorAll('.pick').forEach(e=>e.checked=true)")+btn('列印勾選','printCards()','go')+'</section>'+list.map(k=>`<section><b>${esc(k.group+' '+k.name)}</b> ${btn('增發',`manage('${k.id}',0,'增發')`,'mini')}${k.cards.map((t,i)=>`<article>${t?'<input class=pick type=checkbox value="'+t+'">':'已停用 '}證件 ${i+1}　${t?btn('掛失',`manage('${k.id}',${i},'掛失')`,'mini'):''}${btn('補發',`manage('${k.id}',${i},'補發')`,'mini')}</article>`).join('')}</section>`).join('')
- window.printCards=()=>{
- const chosen=new Set([...document.querySelectorAll('.pick:checked')].map(x=>x.value))
- if(!chosen.size)return note('請先勾選要印的證件')
- $('sheets').innerHTML=''
+ const valid=k=>/^[A-Z0-9]{8}$/.test(k.key||'')
+ a.innerHTML+='<section><h2>接送證 · '+cards.length+' 張</h2><p>邀請碼已印在 QR Code 下方。勾選後可先預覽，再列印 A4 貼紙。</p><div class="row">'+btn('全選',"document.querySelectorAll('.pick').forEach(e=>e.checked=true)")+btn('預覽勾選','printCards()','go')+'</div></section>'+list.map(k=>`<section><div class="between"><b>${esc(k.group+' '+k.name)}</b> ${btn('增發',`manage('${k.id}',0,'增發')`,'mini')}</div><div class="inviteReadout">${valid(k)?'孩子邀請碼　<code>'+esc(formatInvite(k.key))+'</code>':'尚未取得 8 碼邀請碼，請確認 Supabase 已執行 SchoolInvite8.sql 並更新頁面。'}</div>${k.cards.map((t,i)=>`<article>${t?'<label><input class=pick type=checkbox value="'+t+'"> 證件 '+(i+1)+'</label> '+btn('查看 QR Code',`showOne('${t}')`,'mini'):'已停用　證件 '+(i+1)}　${t?btn('掛失',`manage('${k.id}',${i},'掛失')`,'mini'):''}${btn('補發',`manage('${k.id}',${i},'補發')`,'mini')}</article>`).join('')}</section>`).join('')
+ function preview(selected){
+ if(!selected.length)return note('請先勾選要印的證件')
+ if(selected.some(x=>!valid(x.k)))return note('尚未取得 8 碼邀請碼，請確認 Supabase 已更新至 SchoolInvite8.sql。')
+ const dest=$('sheets');dest.replaceChildren()
+ const controls=document.createElement('section');controls.className='previewControls'
+ controls.innerHTML='<h2>接送證列印預覽 · '+selected.length+' 張</h2><p>請核對 QR Code 與下方邀請碼。A4 直式、比例 100%、關閉頁首頁尾。</p><div class="row">'+btn('列印 A4','document.body.classList.add("printing");window.print()'.replaceAll('"',"'"),'go')+btn('關閉預覽','closeCardPreview()')+'</div>'
+ dest.append(controls)
  let page
- cards.filter(x=>chosen.has(x.token)).forEach(({k,i,token},j)=>{
- if(j%20===0){page=document.createElement('div');page.className='paper';$('sheets').append(page)}
- let box=document.createElement('div');box.innerHTML='<canvas></canvas><div>'+esc(k.group+' '+k.name)+' · '+(i+1)+'</div><div class="labelInvite">邀請碼 '+esc(formatInvite(k.key))+'</div>';page.append(box)
- const q=new QR(0,1);q.addData('GUARD-'+token);q.make()
- const n=q.getModuleCount(),cv=box.firstChild;cv.width=cv.height=(n+8)*8;const g=cv.getContext('2d');g.fillStyle='white';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='black'
- for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+4)*8,(r+4)*8,8,8)
+ selected.forEach(({k,i,token},j)=>{
+ if(j%20===0){page=document.createElement('div');page.className='paper';dest.append(page)}
+ const box=document.createElement('div')
+ box.innerHTML='<small>'+esc(k.group+' '+k.name)+' · 證件 '+(i+1)+'</small><canvas></canvas><div class="labelInvite"><small>孩子邀請碼</small><strong>'+esc(formatInvite(k.key))+'</strong></div>'
+ page.append(box)
+ drawCardQR(box.querySelector('canvas'),token)
  })
- document.body.classList.add('printing');window.print()
+ document.body.classList.add('previewing');dest.scrollIntoView({block:'start',behavior:'smooth'})
  }
+ window.closeCardPreview=()=>{document.body.classList.remove('previewing','printing');$('sheets').replaceChildren()}
+ window.showOne=token=>preview(cards.filter(x=>x.token===token))
+ window.printCards=()=>{const set=new Set([...document.querySelectorAll('.pick:checked')].map(x=>x.value));preview(cards.filter(x=>set.has(x.token)))}
 }
 function report(list){
  month=month||data.day.slice(0,7)
