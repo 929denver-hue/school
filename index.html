@@ -11437,15 +11437,17 @@ function note(s){
 }
 
 function login(){
+ stopLive();clearInterval(timer);guardDeadline=0;ticket=null;
  $('nav').innerHTML=''
  const demo=true
  if(demo&&!qr){
- $('app').innerHTML=`<div class=phone><div class=sky>${lamb}<small>2027　羊年集點卡</small><h1>帶好接送證<br>一起集星星</h1><div class=pill>每天一顆星</div></div><section><h3>①　掃描校園 QR Code</h3><p class=muted>對準園內條碼即可自動辨識，也可以從相簿選取。</p><button class=go onclick="startLive(true)">掃描校園碼</button><input hidden type=file id=campus accept="image/*" capture=environment onchange="readPhoto(this.files[0],true);this.value=''"><label style="display:block;cursor:pointer;padding:12px;text-decoration:underline;text-align:center">從相簿選取圖片<input hidden type=file accept="image/*" onchange="readPhoto(this.files[0],true);this.value=''"></label></section><section><h3>②　出示接送證</h3><p class=muted>輸入孩子的邀請碼，接著在 60 秒內拍攝接送證上的 QR Code。</p></section><div class=foot><button onclick="credentials(false)">查詢個人點數</button> <button onclick="credentials(true)">教職員登入</button></div><div class=foot>雲端集點 · 台北時間</div></div>`
+ $('app').innerHTML=`<div class=phone><div class=sky>${lamb}<small>2027　羊年集點卡</small><h1>帶好接送證<br>一起集星星</h1><div class=pill>每天一顆星</div></div><section><h3>①　掃描校園 QR Code</h3><p class=muted>請在校園內開啟相機，對準現場校園 QR Code。</p><button id="campusScan" class=go onclick="startLive(true)">掃描校園碼</button></section><section><h3>②　出示接送證</h3><p class=muted>輸入孩子的邀請碼，接著在 60 秒內以相機掃描接送證上的 QR Code。</p></section><div class=foot><button onclick="credentials(false)">查詢個人點數</button> <button onclick="credentials(true)">教職員登入</button></div><div class=foot>雲端集點 · 台北時間</div></div>`
  return
  }
  credentials(false)
 }
 function credentials(staff){
+ stopLive();
  note('')
  $('nav').innerHTML=true?btn('回首頁','qr="";login()'.replaceAll('"',"'"),'mini'):''
  $('app').innerHTML=`<div class=phone><div class=sky>${lamb}<small>2027　羊年集點卡</small><h1>${qr?'已讀取校園碼':staff?'教職員登入':'我的集點卡'}</h1><div class=pill>每天一顆星</div></div><section><h3>${qr?'準備好接送證了嗎？':staff?'教職員登入':'查詢集點紀錄'}</h3><p class=muted>${qr?'輸入接送證上印的 8 碼邀請碼（可省略連字號），按下方按鈕後開始倒數。':staff?'輸入老師或園長登入碼。':typeof mock==='function'?'輸入孩子的邀請碼。':'輸入孩子邀請碼或教職員登入碼。'}</p><input id=pwd type=password placeholder="8 碼邀請碼或教職員登入碼" autocapitalize="characters" spellcheck="false"><label ${staff?'hidden':''}><input type=checkbox id=remember> 在私人裝置記住孩子邀請碼</label><button class=go onclick="enter()">${qr?'開始掃接送證':'登入'}</button></section></div>`
@@ -11453,7 +11455,7 @@ function credentials(staff){
  $('pwd').onkeydown=e=>{if(e.key==='Enter')enter()}
 }
 function enter(){key=v('pwd').replace(/[\s-]/g,'');send(qr?'begin':'view')}
-function logout(){document.body.classList.remove('previewing','printing');qr="";clearInterval(timer);$('sheets').innerHTML='';window.printCards=null;try{localStorage.removeItem('sheepCloudKey')}catch{}key='';data=null;group=date='';tab=0;note('');login()}
+function logout(){stopLive();guardDeadline=0;ticket=null;document.body.classList.remove('previewing','printing');qr="";clearInterval(timer);$('sheets').innerHTML='';window.printCards=null;try{localStorage.removeItem('sheepCloudKey')}catch{}key='';data=null;group=date='';tab=0;note('');login()}
 function send(act='view',args={}){
  if(busy)return
  busy=true;document.body.className='busy';note('處理中…')
@@ -11506,47 +11508,15 @@ function csv(){
 }
 function validUI(d){return /^\d{4}-\d\d-\d\d$/.test(d)&&isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)}
 function schoolUI(c,d){return validUI(d)&&d>=c.start&&d<=c.end&&!c.off.includes(d)&&(c.on.includes(d)||![0,6].includes(new Date(d).getUTCDay()))}
-let timer,ticket,month=''
+let timer,ticket,guardDeadline=0,month=''
 function camera(t){
- ticket=t;let until=Date.now()+60000
+ stopLive();ticket=t;guardDeadline=Date.now()+60000;let until=guardDeadline
  clearInterval(timer)
  $('nav').innerHTML=btn('登出／換人','logout()')
- $('app').innerHTML=`<div class=phone><div class=sky>${lamb}<small>②　接送證確認</small><h1>拿出你的<br>接送證</h1></div><section class=hero><p>請將接送證上的條碼對準鏡頭<br>照片只在手機辨識</p><h2 id=left>60 秒</h2><button class=go onclick="startLive(false)">即時掃描接送證</button><input hidden id=photo type=file accept="image/*" capture=environment onchange="readPhoto(this.files[0]);this.value=''"><label style="display:block;cursor:pointer;padding:12px;text-decoration:underline;text-align:center">從相簿選取圖片<input hidden type=file accept="image/*" onchange="readPhoto(this.files[0],false);this.value=''"></label><p></p></section></div>`
+ $('app').innerHTML=`<div class=phone><div class=sky>${lamb}<small>②　接送證確認</small><h1>拿出你的<br>接送證</h1></div><section class=hero><p>請將實體接送證上的條碼對準鏡頭<br>相機影像只在手機辨識</p><h2 id=left>60 秒</h2><button id="guardianScan" class=go onclick="startLive(false)">即時掃描接送證</button><p></p></section></div>`
  timer=setInterval(()=>{if(!$('left'))return clearInterval(timer)
  const n=Math.ceil((until-Date.now())/1000);$('left').textContent=n>0?n+' 秒':'已逾時，請重新掃校園碼'
- if(n<=0){clearInterval(timer);$('photo').disabled=true;stopLive();$('left').insertAdjacentHTML('afterend',btn('重新掃描校園碼',"qr='';login()"))}},250)
-}
-async function readPhoto(f,campus=false){
- if(!f)return
- const field=$(campus?'campus':'photo'),url=URL.createObjectURL(f),stamp=ticket
- const current=()=>field&&field.isConnected&&(campus||stamp===ticket)
- note('正在辨識 QR Code…')
- try{
- const img=new Image();img.src=url;await img.decode()
- const cv=document.createElement('canvas'),ctx=cv.getContext('2d',{willReadFrequently:true})
- let saw=false
- for(const [crop,cap] of [[0,980],[.42,1100],[.2,1000],[0,1650],[.72,1150],[.1,750]]){
- if(!current())return
- const w=img.naturalWidth,h=img.naturalHeight,a=crop?Math.min(w,h)*crop:w,b=crop?a:h,s=Math.min(2,cap/Math.max(a,b))
- cv.width=Math.round(a*s);cv.height=Math.round(b*s)
- ctx.drawImage(img,(w-a)/2,(h-b)/2,a,b,0,0,cv.width,cv.height)
- let res
- try{res=jsQR(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height)}catch{}
- if(res){
- saw=true
- if(campus){
- try{
- const read=schoolCode(res.data.trim())
- if(read){qr=read;login();return}
- }catch{}
- }else if(/^GUARD-[a-f0-9]{32}$/.test(res.data)){
- send('scan',{ticket,card:res.data.slice(6)});return
- }
- }
- await new Promise(r=>setTimeout(r,10))
- }
- if(current())note(saw?(campus?'讀到了其他條碼，請拍攝校園碼。':'讀到了其他條碼，請拍攝接送證。'):'沒有讀到條碼。請讓一個完整的 QR Code 置中，佔畫面寬度約一半，保留白邊。')
- }catch{if(current())note('無法開啟照片，請改用 JPG 或 PNG。')}finally{URL.revokeObjectURL(url)}
+ if(n<=0){clearInterval(timer);$('guardianScan').disabled=true;ticket=null;stopLive();$('left').insertAdjacentHTML('afterend',btn('重新掃描校園碼',"qr='';login()"))}},250)
 }
 function manage(id,index,act){if(confirm(act+'接送證？掛失或補發後原證失效。'))send(act,{id,index})}
 function formatInvite(k){return String(k||'').match(/.{1,4}/g)?.join('-')||''}
@@ -11596,8 +11566,6 @@ function report(list){
  }
 }
  
-qr=schoolCode(location.href)
-login()
 let activeScanner=null
 function stopLive(){
  const s=activeScanner
@@ -11612,15 +11580,15 @@ window.addEventListener('pagehide',stopLive)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLive()})
 async function startLive(campus){
  stopLive()
- const input=$(campus?'campus':'photo')
- if(!input||input.disabled)return note('請重新掃描校園碼')
+ const input=$(campus?'campusScan':'guardianScan')
+ if(!input||input.disabled||(!campus&&(!ticket||Date.now()>=guardDeadline)))return note('請重新掃描校園碼')
  const box=document.createElement('div')
  box.style.cssText='position:fixed;inset:0;z-index:9999;background:#0d413b;color:white;text-align:center;padding:5vh 18px;overflow:auto'
- box.innerHTML=`<h2>${campus?'掃描校園碼':'掃描接送證'}</h2><p>將一個完整條碼放在框內，保留白邊</p><video muted autoplay playsinline style="display:block;width:min(88vw,48vh,400px);aspect-ratio:1;object-fit:cover;border:3px solid #ffda82;border-radius:22px;margin:auto;background:#102d29"></video><p id="cameraStatus" style="color:#ffdf98;margin:15px auto">正在開啟相機…</p><p id="countdown"></p><button id="usePicture" style="background:#ffe09a;color:#143d35">改用拍照</button> <button id="cancelScan" style="color:white;background:transparent">取消掃描</button>`
+ box.innerHTML=`<h2>${campus?'掃描校園碼':'掃描接送證'}</h2><p>將一個完整條碼放在框內，保留白邊</p><video muted autoplay playsinline style="display:block;width:min(88vw,48vh,400px);aspect-ratio:1;object-fit:cover;border:3px solid #ffda82;border-radius:22px;margin:auto;background:#102d29"></video><p id="cameraStatus" style="color:#ffdf98;margin:15px auto">正在開啟相機…</p><p id="countdown"></p><button id="retryLive" hidden style="background:#ffe09a;color:#143d35">重新開啟相機</button> <button id="cancelScan" style="color:white;background:transparent">取消掃描</button>`
  document.body.append(box)
  const video=box.querySelector('video'),status=$('cameraStatus'),s=activeScanner={box,video}
  $('cancelScan').onclick=stopLive
- $('usePicture').onclick=()=>{stopLive();if(!input.disabled)input.click()}
+ $('retryLive').onclick=()=>startLive(campus)
  try{
  const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})
  if(activeScanner!==s){stream.getTracks().forEach(t=>t.stop());return}
@@ -11631,7 +11599,7 @@ async function startLive(campus){
  let turn=0
  function frame(){
  if(activeScanner!==s)return
- if(input.disabled||!input.isConnected)return stopLive()
+ if(input.disabled||!input.isConnected||(!campus&&(!ticket||Date.now()>=guardDeadline)))return stopLive()
  if(!campus)$('countdown').textContent=$('left').textContent
  const w=video.videoWidth,h=video.videoHeight
  if(video.readyState>=2&&w&&h){
@@ -11652,9 +11620,17 @@ async function startLive(campus){
  }catch(err){
  if(activeScanner!==s)return
  s.stream?.getTracks().forEach(t=>t.stop())
- status.textContent='無法開啟相機，請允許相機權限，或改用拍照。'
+ video.srcObject=null
+ $('retryLive').hidden=false
+ status.textContent='無法使用相機。請以 Safari 或 Chrome 開啟網站，確認此網站的相機權限為允許，再重新開啟相機。'
  }
 }
+// Do not treat a URL containing a campus code as proof of a camera scan.
+if(new URLSearchParams(location.search).has('q')){
+ try{history.replaceState(null,'',location.pathname)}catch{}
+}
+qr=''
+login()
 </script></html>
 <!--
 QR Code for JavaScript
